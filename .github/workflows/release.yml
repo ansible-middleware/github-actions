@@ -50,16 +50,27 @@ jobs:
       - name: Resolve helpers repository
         id: helpers
         run: |
+          # Prefer same-commit pin when available (for PR testing of this reusable workflow).
           # job_workflow_ref: owner/repo/.github/workflows/release.yml@ref
+          # These contexts can be empty in some workflow_dispatch + reusable-workflow runs;
+          # fall back so checkout does not silently use the caller repository.
           REPO=$(echo "${{ github.job_workflow_ref }}" | cut -d/ -f1-2)
+          REF="${{ github.job_workflow_sha }}"
+          if [ -z "$REPO" ]; then
+            REPO="ansible-middleware/github-actions"
+          fi
+          if [ -z "$REF" ]; then
+            REF="main"
+          fi
           echo "repo=${REPO}" >> "$GITHUB_OUTPUT"
-          echo "Using helpers from ${REPO}@${{ github.job_workflow_sha }}"
+          echo "ref=${REF}" >> "$GITHUB_OUTPUT"
+          echo "Using helpers from ${REPO}@${REF}"
 
       - name: Checkout release helpers
         uses: actions/checkout@v7
         with:
           repository: ${{ steps.helpers.outputs.repo }}
-          ref: ${{ github.job_workflow_sha }}
+          ref: ${{ steps.helpers.outputs.ref }}
           path: .amw-gha
           sparse-checkout: |
             .github/scripts
