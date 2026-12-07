@@ -222,11 +222,13 @@ Builds and publishes collection documentation (for example GitHub Pages).
 
 ## Development notes
 
-- Release helpers are checked out from the **same commit** as the reusable workflow (`github.job_workflow_sha`), so a PR branch of this repo can be tested with:
+- Release helpers are checked out from the **same commit** as the reusable workflow (`github.job_workflow_sha`) when that context is set, so a PR branch of this repo can be tested with:
 
   ```yaml
   uses: <owner>/github-actions/.github/workflows/release.yml@<branch-or-sha>
   ```
+
+  If `github.job_workflow_ref` / `github.job_workflow_sha` are empty, helpers fall back to `ansible-middleware/github-actions@main`.
 
 - Helpers are removed from the workspace before `ansible-galaxy collection build` so they are not packaged into the collection tarball.
 - Post-release `galaxy.yml` bump is always **patch**; that is a WIP placeholder only. The next release’s SemVer is computed again from fragments and new content.
