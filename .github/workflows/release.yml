@@ -123,6 +123,8 @@ jobs:
 
       - name: Commit release version
         run: |
+          # Keep the SemVer stamp local for build/publish/tag. Do not push to the
+          # protected default branch (rulesets require a pull request).
           git config user.name ansible-middleware-core
           git config user.email ansible-middleware-core@redhat.com
           git add galaxy.yml
@@ -130,7 +132,6 @@ jobs:
             echo "No galaxy.yml changes to commit"
           else
             git commit -m "Prepare release ${{ steps.semver.outputs.tag_version }}"
-            git push
           fi
 
       - name: Install dependencies
@@ -200,14 +201,40 @@ jobs:
 
       - name: Bump version
         env:
-          TAG_VERSION: ${{ steps.semver.outputs.tag_version }}
           NEXT_VERSION: ${{ steps.bump_version.outputs.NEXT_VERSION }}
+          GH_TOKEN: ${{ secrets.push_token || github.token }}
         run: |
+          # Open a PR instead of pushing to the protected default branch.
           git config user.name ansible-middleware-core
           git config user.email ansible-middleware-core@redhat.com
-          git checkout main || true
-          git pull || true
-          sed -i -e "s#version: \"$TAG_VERSION\"#version: \"$NEXT_VERSION\"#" galaxy.yml
+          git fetch origin
+          git checkout -B "bump/${NEXT_VERSION}" origin/main
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+          path = Path("galaxy.yml")
+          text = path.read_text()
+          next_version = os.environ["NEXT_VERSION"]
+          updated, count = re.subn(
+              r'(?m)^version:\s*".*"\s*$',
+              f'version: "{next_version}"',
+              text,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Failed to update version in galaxy.yml")
+          path.write_text(updated)
+          PY
           git add galaxy.yml
-          git commit -m "Bump version to $NEXT_VERSION"
-          git push
+          if git diff --cached --quiet; then
+            echo "galaxy.yml already at ${NEXT_VERSION}; skipping bump PR"
+            exit 0
+          fi
+          git commit -m "Bump version to ${NEXT_VERSION}"
+          git push origin "HEAD:bump/${NEXT_VERSION}"
+          gh pr create \
+            --base main \
+            --head "bump/${NEXT_VERSION}" \
+            --title "Bump version to ${NEXT_VERSION}" \
+            --body "Bump version to ${NEXT_VERSION}"

@@ -26,12 +26,12 @@ Reusable workflow that collections call to publish a new version to Ansible Gala
 
 1. Checks out the collection (full history + tags).
 2. Calculates the next **SemVer** from antsibull changelog fragments (and new content).
-3. Updates `galaxy.yml` if needed and commits `Prepare release X.Y.Z`.
+3. Updates `galaxy.yml` if needed and commits `Prepare release X.Y.Z` locally (not pushed to the protected default branch).
 4. Builds the collection (`ansible-galaxy collection build`).
 5. Generates the changelog via `antsibull-changelog` (`collection-docs-action`).
 6. Publishes to Ansible Galaxy.
 7. Creates an annotated git tag `X.Y.Z` and a GitHub Release.
-8. Bumps `galaxy.yml` to the next **patch** as a development placeholder and opens the matching Jira version when configured.
+8. Opens a `bump/X.Y.Z` pull request to set the next **patch** development version in `galaxy.yml`, and creates the matching Jira version when configured.
 
 ### Standards followed
 
