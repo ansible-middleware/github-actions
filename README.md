@@ -31,7 +31,7 @@ Reusable workflow that collections call to publish a new version to Ansible Gala
 5. Generates the changelog via `antsibull-changelog` (`collection-docs-action`).
 6. Publishes to Ansible Galaxy.
 7. Creates an annotated git tag `X.Y.Z` and a GitHub Release.
-8. Opens a `bump/X.Y.Z` pull request to set the next **patch** development version in `galaxy.yml`, and creates the matching Jira version when configured.
+8. Leaves `galaxy.yml` at the released version; the next release recalculates SemVer from tags and changelog fragments.
 
 ### Standards followed
 
@@ -101,7 +101,7 @@ release = max(calculated, galaxy.yml version)
 
 - If there is **no** tag yet, `galaxy.yml` is kept as-is (first release).
 - If `galaxy.yml` was **manually** set higher (for example planned `4.0.0`), that value is kept.
-- After publish, `galaxy.yml` becomes `release + patch` (for example `3.2.0` → `3.2.1`) as the next development placeholder. The **next** release recalculates from fragments again.
+- After publish, `galaxy.yml` is left at the released version. The **next** release recalculates from tags and changelog fragments again.
 
 ### Caller usage
 
@@ -175,7 +175,6 @@ python3 /path/to/github-actions/.github/scripts/semver_bump.py --bump auto
 # Force a level and stamp galaxy.yml
 python3 /path/to/github-actions/.github/scripts/semver_bump.py --bump minor --update-galaxy
 
-# Post-release WIP placeholder
 python3 /path/to/github-actions/.github/scripts/semver_bump.py --next-patch 3.2.0
 # → 3.2.1
 ```
@@ -231,4 +230,4 @@ Builds and publishes collection documentation (for example GitHub Pages).
   If `github.job_workflow_ref` / `github.job_workflow_sha` are empty, helpers fall back to `ansible-middleware/github-actions@main`.
 
 - Helpers are removed from the workspace before `ansible-galaxy collection build` so they are not packaged into the collection tarball.
-- Post-release `galaxy.yml` bump is always **patch**; that is a WIP placeholder only. The next release’s SemVer is computed again from fragments and new content.
+- No post-release `galaxy.yml` bump PR is opened. The next release’s SemVer is computed again from tags, fragments, and new content.
