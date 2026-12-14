@@ -95,25 +95,3 @@ jobs:
               --data '{"data": {"version":"${{ inputs.downstream_name }}-${{ steps.bump_version.outputs.NEXT_VERSION }}"}}' \
               $JIRA_WEBHOOK
           fi
-
-      - name: Bump version
-        env:
-          TAG_VERSION: ${{ steps.get_version.outputs.TAG_VERSION }}
-          NEXT_VERSION: ${{ steps.bump_version.outputs.NEXT_VERSION }}
-          GH_TOKEN: ${{ secrets.push_token || github.token }}
-        run: |
-          git config user.name ansible-middleware-core
-          git config user.email ansible-middleware-core@redhat.com
-          git checkout main
-          git pull
-          sed -i -e "s#version: \"$TAG_VERSION\"#version: \"$NEXT_VERSION\"#" galaxy.yml
-          git add galaxy.yml
-          git commit -m "Bump version to $NEXT_VERSION"
-          BRANCH="bump/$NEXT_VERSION"
-          git checkout -b "${BRANCH}"
-          git push origin "${BRANCH}"
-          gh pr create \
-            --base main \
-            --head "${BRANCH}" \
-            --title "Bump version to $NEXT_VERSION" \
-            --body "Bump version to $NEXT_VERSION"
